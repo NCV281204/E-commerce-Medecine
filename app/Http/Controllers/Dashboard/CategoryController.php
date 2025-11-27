@@ -213,6 +213,20 @@ class CategoryController extends Controller
                 $validated['image'] = $imagePath;
             }
 
+            // Regenerate slug if category name has changed
+            if ($category->name !== $validated['name']) {
+                $slug = Str::slug($validated['name']);
+                $count = 1;
+                $originalSlug = $slug;
+
+                // Check if slug exists (excluding current category)
+                while (Category::where('slug', $slug)->where('id', '!=', $category->id)->exists()) {
+                    $slug = $originalSlug . '-' . $count++;
+                }
+
+                $validated['slug'] = $slug;
+            }
+
             // Update the category
             $category->update($validated);
 

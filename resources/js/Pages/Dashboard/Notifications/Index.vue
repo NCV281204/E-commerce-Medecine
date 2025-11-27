@@ -60,6 +60,10 @@
                                             @click.stop="markAsReadOnly(notification.id)" v-if="!notification.read_at">
                                             <v-icon>mdi-check</v-icon>
                                         </v-btn>
+                                        <v-btn icon variant="text" color="error" class="ml-1"
+                                            @click.stop="deleteNotification(notification.id)">
+                                            <v-icon>mdi-delete</v-icon>
+                                        </v-btn>
                                     </template>
                                 </v-list-item>
                             </v-list>
@@ -85,7 +89,9 @@
     import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 
     const props = defineProps({
-        notifications: Object
+        notifications: Object,
+        // filter prop kept for backwards compatibility but no longer used
+        filter: String,
     });
 
     const page = ref(props.notifications.current_page || 1);
@@ -245,6 +251,19 @@
         });
     };
 
+    const deleteNotification = (id) => {
+        axios.delete(route('dashboard.notifications.destroy', id))
+            .then(() => {
+                const index = props.notifications.data.findIndex(n => n.id === id);
+                if (index !== -1) {
+                    props.notifications.data.splice(index, 1);
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting notification:', error);
+            });
+    };
+
     // Pagination
     const changePage = (newPage) => {
         router.get(route('dashboard.notifications.index', { page: newPage }), {}, {
@@ -252,6 +271,9 @@
             replace: true
         });
     };
+
+    // changeFilter no longer used (tabs removed) but kept as no-op for safety
+    const changeFilter = () => {};
 </script>
 
 <style scoped>

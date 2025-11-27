@@ -25,7 +25,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $roles = [
             RolesEnum::SUPER_ADMIN->value => PermissionsEnum::cases(),
             RolesEnum::ADMIN->value => [
-                PermissionsEnum::VIEW_ANY_USER, PermissionsEnum::VIEW_USER, PermissionsEnum::CREATE_USER, PermissionsEnum::UPDATE_USER,
+                PermissionsEnum::VIEW_ANY_USER, PermissionsEnum::VIEW_USER, PermissionsEnum::CREATE_USER, PermissionsEnum::UPDATE_USER, PermissionsEnum::DELETE_USER,
                 PermissionsEnum::VIEW_ANY_PRODUCT, PermissionsEnum::VIEW_PRODUCT, PermissionsEnum::CREATE_PRODUCT, PermissionsEnum::UPDATE_PRODUCT,
                 PermissionsEnum::VIEW_ANY_ORDER, PermissionsEnum::VIEW_ORDER, PermissionsEnum::UPDATE_ORDER,
                 PermissionsEnum::VIEW_ANY_CATEGORY, PermissionsEnum::VIEW_CATEGORY,

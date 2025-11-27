@@ -26,7 +26,7 @@
                             <span :class="{ 'text-decoration-line-through': product.sale_price }" class="mr-2">
                                 ${{ product.price }}
                             </span>
-                            <span v-if="product.sale_price" class="error--text">${{ product.sale_price }}</span>
+                            <span v-if="product.sale_price" style="color: #d32f2f; font-weight: bold;">${{ product.sale_price }}</span>
                         </div>
                     </v-card-subtitle>
                 </v-card-item>
@@ -35,7 +35,7 @@
             <v-card-actions>
                 <v-btn color="primary" variant="tonal" :disabled="product.stock === 0" block @click.prevent="addToCart"
                     prepend-icon="mdi-cart-plus">
-                    Add to Cart
+                    MOVE TO BAG
                 </v-btn>
             </v-card-actions>
         </v-card>
@@ -64,22 +64,13 @@
 
     const quickViewDialog = ref(false);
 
-    // Check if product is in user's wishlist
+    // Check if product is in user's wishlist (works for both auth and guest)
     const isInWishlist = computed(() => {
-        if (!usePage().props.auth.user) return false;
-
         const items = usePage().props.auth.wishlistItems || [];
         return items.some(item => item.product_id === props.product.id);
     });
 
     const addToCart = () => {
-        if (!usePage().props.auth.user) {
-            router.visit(route('login'), {
-                only: ['auth']
-            });
-            return;
-        }
-
         router.post(route('cart.store'), {
             product_id: props.product.id,
             quantity: 1
@@ -99,13 +90,6 @@
     };
 
     const toggleWishlist = () => {
-        if (!usePage().props.auth.user) {
-            router.visit(route('login'), {
-                only: ['auth']
-            });
-            return;
-        }
-
         router.post(route('wishlist.toggle'), {
             product_id: props.product.id
         }, {

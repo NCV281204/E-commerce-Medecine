@@ -65,6 +65,19 @@ class Product extends Model
     ];
 
     /**
+     * Boot the model to ensure SKU is always available
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Ensure SKU is always visible when serializing
+        static::retrieved(function ($product) {
+            $product->makeVisible(['sku']);
+        });
+    }
+
+    /**
      * Get the category that owns the product.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo

@@ -15,6 +15,37 @@ use Spatie\Permission\Models\Role;
 class RoleController extends Controller
 {
     /**
+     * Check if the current user can modify a target role based on role hierarchy.
+     *
+     * @param  Role  $targetRole
+     * @return bool
+     */
+    private function canModifyRole(Role $targetRole): bool
+    {
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+
+        // Define role hierarchy - roles lower in the array cannot modify roles higher
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        // Get the current user's role hierarchy position
+        $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+        $targetRoleHierarchy = array_search($targetRole->name, $roleHierarchy);
+
+        // Can only modify roles with lower hierarchy level
+        if ($targetRoleHierarchy !== false && $currentUserHierarchy !== false) {
+            return $targetRoleHierarchy > $currentUserHierarchy;
+        }
+
+        // If roles not found in hierarchy, allow modification (fallback)
+        return true;
+    }
+
+    /**
      * Display a listing of the roles.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -78,13 +109,30 @@ class RoleController extends Controller
             'permissions' => ['nullable', 'array'],
         ]);
 
+        // Check role hierarchy - can only create roles with lower privileges
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+        
+        if ($currentUserRole) {
+            $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+            $targetRoleHierarchy = array_search($validated['name'], $roleHierarchy);
+            
+            if ($currentUserHierarchy !== false && $targetRoleHierarchy !== false) {
+                if ($targetRoleHierarchy <= $currentUserHierarchy) {
+                    return redirect()->back()->withInput()
+                        ->with('error', 'You are not authorized to create roles with equal or higher privileges.');
+                }
+            }
+        }
+
         DB::beginTransaction();
 
         try {
-            // Create the role
-            if ($validated['name'] === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-                return redirect()->back()->withInput()->with('error', 'Only super admin can create the super_admin role.');
-            }
 
             $role = Role::create([
                 'name' => $validated['name'],
@@ -117,9 +165,12 @@ class RoleController extends Controller
      */
     public function show(Role $role)
     {
-        if ($role->name === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.roles.index')->with('error', 'You are not allowed to view this role.');
+        // Block viewing roles equal or higher in hierarchy
+        if (!$this->canModifyRole($role)) {
+            return redirect()->route('dashboard.roles.index')
+                ->with('error', 'You are not authorized to view roles with equal or higher privileges.');
         }
+        
         $role->load('permissions');
         $users = $role->users()->paginate(10);
 
@@ -137,9 +188,12 @@ class RoleController extends Controller
      */
     public function edit(Role $role)
     {
-        if ($role->name === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.roles.index')->with('error', 'You are not allowed to edit this role.');
+        // Check role hierarchy - can only edit roles with lower privileges
+        if (!$this->canModifyRole($role)) {
+            return redirect()->route('dashboard.roles.index')
+                ->with('error', 'You are not authorized to edit roles with equal or higher privileges.');
         }
+        
         $role->load('permissions');
         $permissions = Permission::all();
 
@@ -159,9 +213,12 @@ class RoleController extends Controller
      */
     public function update(Request $request, Role $role)
     {
-        if ($role->name === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.roles.index')->with('error', 'You are not allowed to update this role.');
+        // Check role hierarchy - can only update roles with lower privileges
+        if (!$this->canModifyRole($role)) {
+            return redirect()->route('dashboard.roles.index')
+                ->with('error', 'You are not authorized to update roles with equal or higher privileges.');
         }
+        
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles')->ignore($role->id)],
             'permissions' => ['nullable', 'array'],
@@ -203,8 +260,10 @@ class RoleController extends Controller
      */
     public function destroy(Role $role)
     {
-        if ($role->name === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.roles.index')->with('error', 'You are not allowed to delete this role.');
+        // Check role hierarchy - can only delete roles with lower privileges
+        if (!$this->canModifyRole($role)) {
+            return redirect()->route('dashboard.roles.index')
+                ->with('error', 'You are not authorized to delete roles with equal or higher privileges.');
         }
         DB::beginTransaction();
 

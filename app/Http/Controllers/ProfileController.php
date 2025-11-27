@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,15 +46,66 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $user->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
 
         return Redirect::route('profile.edit');
+    }
+
+    /**
+     * Update the user's avatar.
+     * 
+     * @param \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        try {
+            $validated = $request->validate([
+                'avatar' => ['required', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            ]);
+
+            $user = $request->user();
+
+            if (!$request->hasFile('avatar')) {
+                return Redirect::back()->withErrors(['avatar' => 'No file was uploaded.']);
+            }
+
+            $file = $request->file('avatar');
+
+            // Delete old avatar if exists
+            if ($user->avatar) {
+                try {
+                    Storage::disk('public')->delete($user->avatar);
+                } catch (\Exception $e) {
+                    // Log but don't fail if old avatar can't be deleted
+                    \Log::warning('Could not delete old avatar: ' . $e->getMessage());
+                }
+            }
+
+            // Store new avatar
+            $avatarPath = $file->store('avatars', 'public');
+            
+            if (!$avatarPath) {
+                return Redirect::back()->withErrors(['avatar' => 'Failed to store the uploaded file.']);
+            }
+
+            $user->avatar = $avatarPath;
+            $user->save();
+
+            return Redirect::route('profile.edit')->with('status', 'avatar-updated');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return Redirect::back()->withErrors($e->errors());
+        } catch (\Exception $e) {
+            \Log::error('Avatar upload error: ' . $e->getMessage());
+            return Redirect::back()->withErrors(['avatar' => 'An error occurred while uploading the avatar. Please try again.']);
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RolesEnum;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -14,14 +15,30 @@ class VerifyEmailController extends Controller
      */
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
-        if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard.index', absolute: false).'?verified=1');
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->intended($this->dashboardRoute($user).'?verified=1');
         }
 
-        if ($request->user()->markEmailAsVerified()) {
-            event(new Verified($request->user()));
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
         }
 
-        return redirect()->intended(route('dashboard.index', absolute: false).'?verified=1');
+        return redirect()->intended($this->dashboardRoute($user).'?verified=1');
+    }
+
+    private function dashboardRoute($user): string
+    {
+        $adminRoles = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        // Redirect customers to home page, not dashboard
+        return $user->hasAnyRole($adminRoles)
+            ? route('dashboard.index')
+            : route('index');
     }
 }

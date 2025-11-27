@@ -16,8 +16,14 @@
                     <v-card class="mb-4" elevation="1">
                         <v-card-text>
                             <div class="d-flex align-center">
-                                <v-avatar color="primary" class="mr-4">
-                                    <span class="text-h5 white--text">{{ userInitials }}</span>
+                                <v-avatar size="56" color="primary" class="mr-4">
+                                    <v-img 
+                                        v-if="page.props.auth.user?.avatar" 
+                                        :src="page.props.auth.user.avatar" 
+                                        cover
+                                        alt="Profile"
+                                    ></v-img>
+                                    <span v-else class="text-h5 white--text">{{ userInitials }}</span>
                                 </v-avatar>
                                 <div>
                                     <h3 class="text-h5">Welcome back, {{ userName }}!</h3>

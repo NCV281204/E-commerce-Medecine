@@ -167,7 +167,7 @@
         switch (method) {
             case 'cash': return 'Cash on Delivery';
             case 'card': return 'Credit/Debit Card';
-            case 'bank_transfer': return 'Bank Transfer';
+            case 'bank_transfer': return 'Pay with QR';
             default: return method;
         }
     }

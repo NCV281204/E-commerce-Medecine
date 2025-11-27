@@ -25,197 +25,70 @@
                             ></v-text-field>
                         </div>
 
-                        <!-- Permissions Section -->
+                        <!-- Permissions Section (simplified, easy to scan & click) -->
                         <div class="mt-8">
                             <div class="d-flex align-center mb-4">
                                 <h3 class="text-h6 font-weight-bold">Permissions</h3>
                                 <v-spacer></v-spacer>
-
-                                <!-- View Mode Toggle -->
-                                <v-btn-toggle v-model="viewMode" color="primary" density="compact" rounded="lg">
-                                    <v-btn value="tabs" variant="text">
-                                        <v-icon>mdi-tab</v-icon>
-                                        <span class="ml-1 d-none d-sm-inline">Tabs</span>
-                                    </v-btn>
-                                    <v-btn value="list" variant="text">
-                                        <v-icon>mdi-format-list-bulleted</v-icon>
-                                        <span class="ml-1 d-none d-sm-inline">List</span>
-                                    </v-btn>
-                                </v-btn-toggle>
                             </div>
 
                             <div class="permission-container">
-                                <v-card flat border class="rounded-lg mb-4">
-                                    <!-- Tab Navigation (always visible) -->
-                                    <v-tabs
-                                        v-model="activePermissionTab"
-                                        slider-color="primary"
-                                        bg-color="grey-lighten-4"
-                                        class="rounded-t"
-                                        show-arrows
-                                        density="comfortable"
-                                    >
-                                        <v-tab
+                                <v-card flat border class="rounded-lg mb-4 permission-panels-container">
+                                    <v-expansion-panels multiple>
+                                        <v-expansion-panel
                                             v-for="(group, groupName) in permissionGroups"
                                             :key="groupName"
-                                            :value="groupName"
-                                            class="text-capitalize"
                                         >
-                                            <v-icon start class="mr-1">{{ getGroupIcon(groupName) }}</v-icon>
-                                            {{ formatSimpleGroupName(groupName) }}
-                                            <v-badge
-                                                :content="group.length"
-                                                color="primary"
-                                                inline
-                                                class="ml-1"
-                                            ></v-badge>
-                                        </v-tab>
-                                    </v-tabs>
-
-                                    <v-divider></v-divider>
-
-                                    <!-- Tab View (shown when viewMode is "tabs") -->
-                                    <v-window v-model="activePermissionTab" v-if="viewMode === 'tabs'" class="permission-panels-container">
-                                        <v-window-item
-                                            v-for="(group, groupName) in permissionGroups"
-                                            :key="`tab-${groupName}`"
-                                            :value="groupName"
-                                        >
-                                            <div class="permission-group pa-4">
-                                                <div class="permission-group-header d-flex align-center mb-4 pb-2 border-bottom">
+                                            <v-expansion-panel-title>
+                                                <div class="d-flex align-center justify-space-between w-100">
                                                     <div class="d-flex align-center">
-                                                        <v-icon :icon="getGroupIcon(groupName)" class="mr-2" color="primary" size="large"></v-icon>
+                                                        <v-icon :icon="getGroupIcon(groupName)" class="mr-2" color="primary" />
                                                         <div>
-                                                            <h3 class="text-h6 font-weight-bold mb-1">
+                                                            <div class="font-weight-bold">
                                                                 {{ formatGroupName(groupName) }}
-                                                            </h3>
-                                                            <p class="text-caption text-grey">
-                                                                Manage {{ formatSimpleGroupName(groupName).toLowerCase() }} permissions
-                                                            </p>
+                                                            </div>
+                                                            <div class="text-caption text-grey">
+                                                                {{ group.length }} permissions
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <v-btn
-                                                        color="primary"
                                                         size="small"
-                                                        variant="flat"
+                                                        color="primary"
+                                                        variant="text"
                                                         :prepend-icon="isAllGroupSelected(groupName) ? 'mdi-close' : 'mdi-check-all'"
-                                                        @click="toggleGroupPermissions(groupName)"
-                                                        class="ml-auto"
+                                                        @click.stop="toggleGroupPermissions(groupName)"
                                                     >
-                                                        {{ isAllGroupSelected(groupName) ? 'Deselect All' : 'Select All' }}
+                                                        {{ isAllGroupSelected(groupName) ? 'Deselect all' : 'Select all' }}
                                                     </v-btn>
                                                 </div>
-
-                                                <div class="permission-cards">
-                                                    <v-card
+                                            </v-expansion-panel-title>
+                                            <v-expansion-panel-text>
+                                                <v-row>
+                                                    <v-col
                                                         v-for="permission in group"
-                                                        :key="`tab-perm-${permission.id}`"
-                                                        :color="isPermissionSelected(permission.id) ? 'primary' : undefined"
-                                                        :class="{
-                                                            'selected': isPermissionSelected(permission.id),
-                                                            'elevation-1': !isPermissionSelected(permission.id),
-                                                            'elevation-3': isPermissionSelected(permission.id)
-                                                        }"
-                                                        class="permission-card"
-                                                        @click="togglePermission(permission.id)"
-                                                        rounded="lg"
-                                                        variant="elevated"
+                                                        :key="permission.id"
+                                                        cols="12"
+                                                        md="6"
                                                     >
-                                                        <v-card-text class="pa-3 d-flex align-center">
-                                                            <div>
-                                                                <div :class="{ 'text-white': isPermissionSelected(permission.id) }">
-                                                                    <strong>{{ formatActionName(permission.name) }}</strong>
-                                                                </div>
-                                                                <div class="text-caption" :class="{ 'text-white': isPermissionSelected(permission.id) }">
-                                                                    {{ getPermissionDescription(permission.name) }}
-                                                                </div>
-                                                            </div>
-                                                            <v-icon
-                                                                size="small"
-                                                                :color="isPermissionSelected(permission.id) ? 'white' : 'grey'"
-                                                                class="ml-auto"
-                                                            >
-                                                                {{ isPermissionSelected(permission.id) ? 'mdi-check-circle' : 'mdi-checkbox-blank-circle-outline' }}
-                                                            </v-icon>
-                                                        </v-card-text>
-                                                    </v-card>
-                                                </div>
-                                            </div>
-                                        </v-window-item>
-                                    </v-window>
-
-                                    <!-- List View (shown when viewMode is "list") -->
-                                    <v-card-text v-else class="permission-panels-container pt-4">
-                                        <div v-for="(group, groupName) in permissionGroups" :key="`list-${groupName}`" class="permission-group mb-8 pa-4">
-                                            <div class="permission-group-header d-flex align-center mb-3 pb-2 border-bottom">
-                                                <div class="d-flex align-center">
-                                                    <v-icon :icon="getGroupIcon(groupName)" class="mr-2" color="primary" size="large"></v-icon>
-                                                    <div>
-                                                        <h3 class="text-h6 font-weight-bold mb-1">
-                                                            {{ formatGroupName(groupName) }}
-                                                        </h3>
-                                                        <p class="text-caption text-grey">
-                                                            Manage {{ formatSimpleGroupName(groupName).toLowerCase() }} permissions
-                                                            <v-chip color="primary" size="x-small" class="ml-2">
-                                                                {{ group.length }} permissions
-                                                            </v-chip>
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <v-btn
-                                                    color="primary"
-                                                    size="small"
-                                                    variant="flat"
-                                                    :prepend-icon="isAllGroupSelected(groupName) ? 'mdi-close' : 'mdi-check-all'"
-                                                    @click="toggleGroupPermissions(groupName)"
-                                                    class="ml-auto"
-                                                >
-                                                    {{ isAllGroupSelected(groupName) ? 'Deselect All' : 'Select All' }}
-                                                </v-btn>
-                                            </div>
-
-                                            <div class="permission-cards">
-                                                <v-card
-                                                    v-for="permission in group"
-                                                    :key="`list-perm-${permission.id}`"
-                                                    :color="isPermissionSelected(permission.id) ? 'primary' : undefined"
-                                                    :class="{
-                                                        'selected': isPermissionSelected(permission.id),
-                                                        'elevation-1': !isPermissionSelected(permission.id),
-                                                        'elevation-3': isPermissionSelected(permission.id)
-                                                    }"
-                                                    class="permission-card"
-                                                    @click="togglePermission(permission.id)"
-                                                    rounded="lg"
-                                                    variant="elevated"
-                                                >
-                                                    <v-card-text class="pa-3 d-flex align-center">
-                                                        <div>
-                                                            <div :class="{ 'text-white': isPermissionSelected(permission.id) }">
-                                                                <strong>{{ formatActionName(permission.name) }}</strong>
-                                                            </div>
-                                                            <div class="text-caption" :class="{ 'text-white': isPermissionSelected(permission.id) }">
-                                                                {{ getPermissionDescription(permission.name) }}
-                                                            </div>
-                                                        </div>
-                                                        <v-icon
-                                                            size="small"
-                                                            :color="isPermissionSelected(permission.id) ? 'white' : 'grey'"
-                                                            class="ml-auto"
-                                                        >
-                                                            {{ isPermissionSelected(permission.id) ? 'mdi-check-circle' : 'mdi-checkbox-blank-circle-outline' }}
-                                                        </v-icon>
-                                                    </v-card-text>
-                                                </v-card>
-                                            </div>
-                                        </div>
-                                    </v-card-text>
+                                                        <v-checkbox
+                                                            :model-value="isPermissionSelected(permission.id)"
+                                                            @update:model-value="() => togglePermission(permission.id)"
+                                                            :label="formatActionName(permission.name)"
+                                                            :hint="getPermissionDescription(permission.name)"
+                                                            persistent-hint
+                                                            density="comfortable"
+                                                        />
+                                                    </v-col>
+                                                </v-row>
+                                            </v-expansion-panel-text>
+                                        </v-expansion-panel>
+                                    </v-expansion-panels>
                                 </v-card>
                             </div>
 
                             <p class="text-caption mt-3 text-grey-darken-1">
-                                Click on cards to select permissions for this role.
-                                Use the toggle above to switch between tab and list view.
+                                Expand a section and tick the checkboxes to give this role access.
                             </p>
                         </div>
                     </v-card-text>
@@ -295,10 +168,6 @@
         permissions: [],
     });
 
-    // View mode toggle (tabs or list)
-    const viewMode = ref('tabs');
-    const activePermissionTab = ref(null);
-
     // Watch for changes in the form and emit them
     watch(form, (newVal) => {
         emit('update:modelValue', newVal);
@@ -325,21 +194,6 @@
             form.value.permissions = [...props.rolePermissions];
         }
 
-        // Set initial active tab to the first group
-        if (Object.keys(permissionGroups.value).length > 0) {
-            activePermissionTab.value = Object.keys(permissionGroups.value)[0];
-        }
-
-        // Try to load user preference for view mode from localStorage
-        const savedViewMode = localStorage.getItem('roleForm.viewMode');
-        if (savedViewMode && ['tabs', 'list'].includes(savedViewMode)) {
-            viewMode.value = savedViewMode;
-        }
-    });
-
-    // Save view mode preference when it changes
-    watch(viewMode, (newMode) => {
-        localStorage.setItem('roleForm.viewMode', newMode);
     });
 
     // Group permissions by resource type

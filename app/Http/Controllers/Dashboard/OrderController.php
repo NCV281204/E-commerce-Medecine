@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use App\Exports\OrderExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Carbon\Carbon;
+use Illuminate\Notifications\DatabaseNotification;
 
 class OrderController extends Controller
 {
@@ -300,6 +301,11 @@ class OrderController extends Controller
 
             DB::commit();
 
+            // Mark related "new order" notifications as read so they no longer appear
+            DatabaseNotification::where('type', \App\Notifications\NewOrderNotification::class)
+                ->where('data->order_uuid', $order->uuid)
+                ->update(['read_at' => now()]);
+
             return redirect()->route('dashboard.orders.show', $order->uuid)
                 ->with('success', 'Order updated successfully');
 
@@ -322,9 +328,11 @@ class OrderController extends Controller
         DB::beginTransaction();
 
         try {
-            // For each order item, restore product stock
+            // For each order item, restore product stock (if product still exists)
             foreach ($order->orderItems as $item) {
-                $item->product->increment('stock', $item->quantity);
+                if ($item->product) {
+                    $item->product->increment('stock', $item->quantity);
+                }
             }
 
             // Delete order items (will cascade due to relationship setup)

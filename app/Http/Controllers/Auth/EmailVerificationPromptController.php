@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RolesEnum;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,8 +16,24 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
-        return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(route('dashboard.index', absolute: false))
-                    : Inertia::render('Auth/VerifyEmail', ['status' => session('status')]);
+        $user = $request->user();
+
+        return $user->hasVerifiedEmail()
+            ? redirect()->intended($this->dashboardRoute($user))
+            : Inertia::render('Auth/VerifyEmail', ['status' => session('status')]);
+    }
+
+    private function dashboardRoute($user): string
+    {
+        $adminRoles = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        // Redirect customers to home page, not dashboard
+        return $user->hasAnyRole($adminRoles)
+            ? route('dashboard.index')
+            : route('index');
     }
 }

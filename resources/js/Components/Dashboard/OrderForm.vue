@@ -260,8 +260,7 @@
     // Payment method options
     const paymentMethods = [
         { title: 'Cash on Delivery', value: 'cash' },
-        { title: 'Credit Card', value: 'card' },
-        { title: 'Bank Transfer', value: 'bank_transfer' },
+        { title: 'Pay with QR', value: 'bank_transfer' },
     ];
 
     // Initialize form with default values

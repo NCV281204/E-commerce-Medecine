@@ -37,6 +37,23 @@ class Order extends Model
         'phone',
         'payment_method',
         'payment_status',
+        'payment_reference',
+        'transaction_id',
+        'bakong_md5',
+        'bakong_qr_payload',
+        'bakong_paid_at',
+        'payment_meta',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'total_amount' => 'float',
+        'bakong_paid_at' => 'datetime',
+        'payment_meta' => 'array',
     ];
 
     /**
@@ -59,4 +76,17 @@ class Order extends Model
         return $this->hasMany(OrderItem::class, 'order_id');
     }
 
+    /**
+     * Customize route model binding to also include soft-deleted orders.
+     *
+     * Admin notifications may point to orders that have since been
+     * soft-deleted; by using withTrashed() here, those orders can still
+     * be displayed instead of returning a 404.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $field = $field ?? $this->getRouteKeyName();
+
+        return $this->newQuery()->withTrashed()->where($field, $value)->firstOrFail();
+    }
 }

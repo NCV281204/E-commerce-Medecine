@@ -47,7 +47,7 @@
                             <span class="text-h5" :class="{ 'text-decoration-line-through': product.sale_price }">
                                 ${{ product.price }}
                             </span>
-                            <span v-if="product.sale_price" class="text-h5 error--text ml-4">
+                            <span v-if="product.sale_price" class="text-h5 ml-4" style="color: #d32f2f; font-weight: bold;">
                                 ${{ product.sale_price }}
                             </span>
                         </div>
@@ -66,7 +66,7 @@
                             <v-col cols="8" class="d-flex gap-2">
                                 <v-btn color="primary" :disabled="product.stock === 0" @click="addToCart"
                                     prepend-icon="mdi-cart-plus" class="mr-2">
-                                    Add to Cart
+                                    MOVE TO BAG
                                 </v-btn>
                                 <v-btn :color="isInWishlist ? 'error' : 'primary'" variant="outlined"
                                     @click="toggleWishlist" prepend-icon="mdi-heart">
@@ -225,21 +225,14 @@
         });
     }
 
-    // Check if product is in user's wishlist
+    // Check if product is in user's wishlist (works for both auth and guest)
     const isInWishlist = computed(() => {
-        if (!usePage().props.auth.user) return false;
-
         const items = usePage().props.auth.wishlistItems || [];
         return items.some(item => item.product_id === props.product.id);
     });
 
     // Add toggle wishlist function
     const toggleWishlist = () => {
-        if (!usePage().props.auth.user) {
-            router.visit(route('login'));
-            return;
-        }
-
         router.post(route('wishlist.toggle'), {
             product_id: props.product.id
         }, {

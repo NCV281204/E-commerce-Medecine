@@ -47,19 +47,19 @@
 
                     <template v-slot:item.actions="{ item }">
                         <div class="d-flex flex-nowrap justify-center justify-sm-end">
-                            <Link :href="route('dashboard.roles.show', item.id)" class="text-decoration-none">
+                            <Link v-if="canModifyRole(item)" :href="route('dashboard.roles.show', item.id)" class="text-decoration-none">
                             <v-btn icon size="x-small" color="info" class="mr-1" title="View" rounded="lg">
                                 <v-icon>mdi-eye</v-icon>
                             </v-btn>
                             </Link>
 
-                            <Link :href="route('dashboard.roles.edit', item.id)" class="text-decoration-none">
+                            <Link v-if="canModifyRole(item)" :href="route('dashboard.roles.edit', item.id)" class="text-decoration-none">
                             <v-btn icon size="x-small" color="warning" class="mr-1" title="Edit" rounded="lg">
                                 <v-icon>mdi-pencil</v-icon>
                             </v-btn>
                             </Link>
 
-                            <v-btn icon size="x-small" color="error" class="mr-1" @click="confirmDelete(item)"
+                            <v-btn v-if="canModifyRole(item)" icon size="x-small" color="error" class="mr-1" @click="confirmDelete(item)"
                                 title="Delete" rounded="lg"
                                 :disabled="item.name === 'super-admin' || item.name === 'customer'">
                                 <v-icon>mdi-delete</v-icon>
@@ -103,7 +103,7 @@
 
 <script setup>
     import DashboardLayout from '@/Layouts/DashboardLayout.vue';
-    import { Head, router, Link } from '@inertiajs/vue3';
+    import { Head, router, Link, usePage } from '@inertiajs/vue3';
     import { ref, computed } from 'vue';
     import FilterBar from '@/Components/Dashboard/FilterBar.vue';
     import SearchField from '@/Components/Dashboard/SearchField.vue';
@@ -113,6 +113,8 @@
         roles: Object,
         filters: Object
     });
+
+    const inertiaPage = usePage();
 
     // Table headers
     const headers = [
@@ -188,6 +190,31 @@
                 loading.value = false;
             }
         });
+    };
+
+    // Check if current user can modify the target role based on role hierarchy
+    const canModifyRole = (targetRole) => {
+        const currentUser = inertiaPage.props.auth.user;
+        if (!currentUser || !currentUser.roles) return false;
+
+        const roleHierarchy = ['super-admin', 'admin', 'manager'];
+        
+        // Get roles of current user and target role
+        const currentUserRole = currentUser.roles?.[0]?.name || null;
+        const targetRoleName = targetRole.name;
+        
+        if (!currentUserRole || !targetRoleName) return true;
+        
+        // Find hierarchy positions
+        const currentUserHierarchy = roleHierarchy.indexOf(currentUserRole);
+        const targetRoleHierarchy = roleHierarchy.indexOf(targetRoleName);
+        
+        // Can only modify roles with lower hierarchy level
+        if (currentUserHierarchy !== -1 && targetRoleHierarchy !== -1) {
+            return targetRoleHierarchy > currentUserHierarchy;
+        }
+        
+        return true;
     };
 
     // Delete role methods

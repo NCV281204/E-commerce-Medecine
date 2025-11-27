@@ -42,9 +42,17 @@ class SettingServiceProvider extends ServiceProvider
                     $logoUrl = '/images/logo.png'; // Default logo
                 }
 
+                // Get site name and replace "Laravel" with "MEET HENG" if needed
+                $siteNameValue = Setting::get('site_name', config('app.name', 'MEET HENG'));
+                if ($siteNameValue === 'Laravel') {
+                    $siteNameValue = 'MEET HENG';
+                    // Update the database value
+                    Setting::set('site_name', 'MEET HENG');
+                }
+
                 return [
                     'logoUrl'       => $logoUrl,
-                    'siteName'      => Setting::get('site_name', config('app.name', 'MEET HENG')),
+                    'siteName'      => $siteNameValue,
                     'companyInfo'   => [
                         'name'          => Setting::get('company_name', 'MEET HENG'),
                         'address'       => Setting::get('company_address', '123 Medecine Street, Innovation City'),

@@ -91,6 +91,23 @@ Tech Store is a full-featured e-commerce platform specializing in tech products.
     php artisan serve
     ```
 
+### Bakong KHQR Payments
+
+1. Configure the Bakong credentials in your `.env` file:
+   ```env
+   BAKONG_ENABLED=true
+   BAKONG_DEV_TOKEN=your_api_token
+   BAKONG_BANK_ACCOUNT=merchant@bank
+   BAKONG_MERCHANT_NAME=Your Store
+   BAKONG_MERCHANT_CITY=Phnom Penh
+   BAKONG_DEFAULT_CURRENCY=USD
+   ```
+2. Run database migrations to add the payment tracking fields:
+   ```bash
+   php artisan migrate
+   ```
+3. At checkout, customers selecting **Bank Transfer** will receive a Bakong KHQR code. The system polls Bakong for payment confirmation and automatically advances the order once payment is detected.
+
 ## Project Structure
 
 ### Key Directories

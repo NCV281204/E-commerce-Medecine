@@ -7,7 +7,15 @@
 
     const rail = ref(false);
     const drawer = ref(true);
-    const user = usePage().props.auth.user;
+    const page = usePage();
+    const user = page.props.auth.user;
+
+    // Permissions array shared from backend (Spatie)
+    const permissions = computed(() => user?.permissions || []);
+
+    const can = (permission) => {
+        return permissions.value.includes(permission);
+    };
 
     const toggleDrawer = () => {
         if (drawer.value) {
@@ -24,10 +32,22 @@
 
     // Add computed property for site name
     const siteName = computed(() => {
-        return usePage().props.siteSettings?.siteName ||
-               usePage().props.siteSettings?.companyInfo?.name ||
-               'Tech Store';
+        const baseName = usePage().props.siteSettings?.siteName ||
+                         usePage().props.siteSettings?.companyInfo?.name ||
+                         'MEET HENG';
+        // For dashboard, append (CAMBODIA) LTD
+        return baseName === 'MEET HENG' ? 'MEET HENG (CAMBODIA) LTD' : baseName;
     });
+
+    // Helper function to get user initials
+    const getUserInitials = (name) => {
+        if (!name) return '';
+        const parts = name.trim().split(' ');
+        if (parts.length >= 2) {
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+        return name.substring(0, 2).toUpperCase();
+    };
 </script>
 
 <template>
@@ -43,7 +63,7 @@
             <v-toolbar-title class="d-flex align-center">
                 <Link :href="route('dashboard.index')" class="text-decoration-none d-flex align-center">
                 <ApplicationLogo :width="rail ? 40 : 125" height="40" class="ml-2" />
-                <span class="ml-2 site-name text-truncate" :class="{'d-none d-sm-block': rail}">{{ siteName }}</span>
+                <span class="ml-2 site-name" :class="{'d-none d-sm-block': rail}">{{ siteName }}</span>
                 </Link>
             </v-toolbar-title>
 
@@ -60,7 +80,13 @@
                 <template v-slot:activator="{ props }">
                     <v-btn v-bind="props" variant="text" rounded="pill" class="text-none px-2 px-sm-3">
                         <v-avatar size="32" color="primary" class="mr-1 mr-sm-2">
-                            <span class="text-white text-subtitle-2">{{ user.name.charAt(0).toUpperCase() }}</span>
+                            <v-img 
+                                v-if="user.avatar" 
+                                :src="user.avatar" 
+                                cover
+                                alt="Profile"
+                            ></v-img>
+                            <span v-else class="text-white text-subtitle-2">{{ getUserInitials(user.name) }}</span>
                         </v-avatar>
                         <span class="d-none d-sm-block text-truncate user-name">{{ user.name }}</span>
                         <v-icon size="small" class="ml-1 ml-sm-2">mdi-chevron-down</v-icon>
@@ -126,7 +152,7 @@
                 </Link>
 
                 <!-- Products Menu Item -->
-                <Link :href="route('dashboard.products.index')" class="text-decoration-none">
+                <Link v-if="can('view any product')" :href="route('dashboard.products.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.products.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-package-variant-closed</v-icon>
@@ -137,7 +163,7 @@
                 </Link>
 
                 <!-- Categories Menu Item -->
-                <Link :href="route('dashboard.categories.index')" class="text-decoration-none">
+                <Link v-if="can('view any category')" :href="route('dashboard.categories.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.categories.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-format-list-bulleted</v-icon>
@@ -148,7 +174,7 @@
                 </Link>
 
                 <!-- Brands Menu Item -->
-                <Link :href="route('dashboard.brands.index')" class="text-decoration-none">
+                <Link v-if="can('view any brand')" :href="route('dashboard.brands.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.brands.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-label</v-icon>
@@ -159,7 +185,7 @@
                 </Link>
 
                 <!-- Banners Menu Item -->
-                <Link :href="route('dashboard.banners.index')" class="text-decoration-none">
+                <Link v-if="can('view any banner')" :href="route('dashboard.banners.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.banners.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-image-multiple</v-icon>
@@ -170,7 +196,7 @@
                 </Link>
 
                 <!-- Orders Menu Item -->
-                <Link :href="route('dashboard.orders.index')" class="text-decoration-none">
+                <Link v-if="can('view any order')" :href="route('dashboard.orders.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.orders.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-cart</v-icon>
@@ -181,7 +207,8 @@
                 </Link>
 
                 <!-- Customers Menu Item -->
-                <Link :href="route('dashboard.customers.index')" class="text-decoration-none">
+                <!-- Customers: allow for users who can manage orders -->
+                <Link v-if="can('view any order')" :href="route('dashboard.customers.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.customers.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-account-group</v-icon>
@@ -192,7 +219,8 @@
                 </Link>
 
                 <!-- Users Menu Item -->
-                <Link :href="route('dashboard.users.index')" class="text-decoration-none">
+                <!-- Users: only for roles that can manage users -->
+                <Link v-if="can('create user') || can('update user')" :href="route('dashboard.users.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.users.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-account-multiple</v-icon>
@@ -203,7 +231,8 @@
                 </Link>
 
                 <!-- Roles Menu Item -->
-                <Link :href="route('dashboard.roles.index')" class="text-decoration-none">
+                <!-- Roles & Permissions: only for users who can manage roles -->
+                <Link v-if="can('view any role')" :href="route('dashboard.roles.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.roles.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-shield-account</v-icon>
@@ -214,7 +243,8 @@
                 </Link>
 
                 <!-- Settings Menu Item -->
-                <Link :href="route('dashboard.settings.index')" class="text-decoration-none">
+                <!-- Settings: only for users who can manage settings -->
+                <Link v-if="can('view any setting')" :href="route('dashboard.settings.index')" class="text-decoration-none">
                 <v-list-item :active="route().current('dashboard.settings.*')" rounded="lg" class="mb-1">
                     <template v-slot:prepend>
                         <v-icon>mdi-cog</v-icon>
@@ -280,7 +310,8 @@
     .site-name {
         font-size: 1.1rem;
         font-weight: 500;
-        max-width: 150px;
+        max-width: 300px;
+        white-space: nowrap;
     }
 
     /* User name responsiveness */
@@ -289,16 +320,24 @@
     }
 
     /* Responsive adjustments */
-    @media (max-width: 600px) {
+    @media (max-width: 960px) {
         .site-name {
             font-size: 1rem;
-            max-width: 120px;
+            max-width: 250px;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .site-name {
+            font-size: 0.95rem;
+            max-width: 200px;
         }
     }
 
     @media (max-width: 400px) {
         .site-name {
-            max-width: 80px;
+            font-size: 0.9rem;
+            max-width: 150px;
         }
     }
 </style>

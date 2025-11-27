@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('dashboard')->name('das
         Route::get('/list', [NotificationController::class, 'list'])->name('list');
         Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
         Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('readAll');
+        Route::delete('/{id}', [NotificationController::class, 'destroy'])->name('destroy');
     });
 
 });

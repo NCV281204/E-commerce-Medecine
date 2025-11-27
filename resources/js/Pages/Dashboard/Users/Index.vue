@@ -89,13 +89,13 @@
                                 <v-icon>mdi-eye</v-icon>
                             </v-btn>
                             </Link>
-                            <Link :href="route('dashboard.users.edit', item.uuid)" class="text-decoration-none">
+                            <Link v-if="canModifyUser(item)" :href="route('dashboard.users.edit', item.uuid)" class="text-decoration-none">
                             <v-btn icon size="x-small" color="warning" class="mr-1" title="Edit" rounded="lg">
                                 <v-icon>mdi-pencil</v-icon>
                             </v-btn>
                             </Link>
-                            <v-btn icon size="x-small" color="error" class="mr-1" @click="confirmDelete(item)"
-                                :disabled="item.id === $page.props.auth.user.id" title="Delete" rounded="lg">
+                            <v-btn v-if="canModifyUser(item)" icon size="x-small" color="error" class="mr-1" @click="confirmDelete(item)"
+                                title="Delete" rounded="lg">
                                 <v-icon>mdi-delete</v-icon>
                             </v-btn>
                         </div>
@@ -136,7 +136,7 @@
 
 <script setup>
     import DashboardLayout from '@/Layouts/DashboardLayout.vue';
-    import { Head, router, Link } from '@inertiajs/vue3';
+    import { Head, router, Link, usePage } from '@inertiajs/vue3';
     import { ref, computed } from 'vue';
     import FilterBar from '@/Components/Dashboard/FilterBar.vue';
     import SearchField from '@/Components/Dashboard/SearchField.vue';
@@ -147,6 +147,8 @@
         filters: Object,
         roles: Array
     });
+
+    const inertiaPage = usePage();
 
     // Table headers
     const headers = [
@@ -277,6 +279,31 @@
             case 'staff': return 'green';
             default: return 'grey';
         }
+    };
+
+    // Check if current user can modify the target user based on role hierarchy
+    const canModifyUser = (targetUser) => {
+        const currentUser = inertiaPage.props.auth.user;
+        if (!currentUser || !currentUser.roles) return false;
+
+        const roleHierarchy = ['super-admin', 'admin', 'manager'];
+        
+        // Get roles of current user and target user
+        const currentUserRole = currentUser.roles?.[0]?.name || null;
+        const targetUserRole = targetUser.roles?.[0]?.name || null;
+        
+        if (!currentUserRole || !targetUserRole) return true;
+        
+        // Find hierarchy positions
+        const currentUserHierarchy = roleHierarchy.indexOf(currentUserRole);
+        const targetUserHierarchy = roleHierarchy.indexOf(targetUserRole);
+        
+        // Can only modify users with lower hierarchy level
+        if (currentUserHierarchy !== -1 && targetUserHierarchy !== -1) {
+            return targetUserHierarchy > currentUserHierarchy;
+        }
+        
+        return true;
     };
 
     // Delete user functions

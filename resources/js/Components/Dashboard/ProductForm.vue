@@ -79,17 +79,27 @@
                     <v-divider></v-divider>
                     <v-card-text>
                         <!-- Image Upload -->
-                        <v-file-input v-model="form.images" label="Upload Images"
+                        <v-file-input v-model="form.images" label="Upload Images (Ctrl+Click to select multiple)"
                             accept="image/png, image/jpeg, image/jpg" :error-messages="errors?.images" multiple
                             show-size prepend-icon="" prepend-inner-icon="mdi-camera" variant="outlined"
-                            density="comfortable" @update:model-value="previewImages">
-                            <template v-slot:selection="{ fileNames }">
-                                <v-chip v-for="fileName in fileNames" :key="fileName" size="small" label color="primary"
-                                    class="mr-1">
-                                    {{ fileName }}
-                                </v-chip>
-                            </template>
+                            density="comfortable" @update:model-value="previewImages" counter>
                         </v-file-input>
+                        
+                        <!-- Images selected count -->
+                        <v-alert v-if="form.images && form.images.length > 0" type="success" variant="tonal" density="compact" class="mt-2">
+                            <strong>{{ form.images.length }} image{{ form.images.length > 1 ? 's' : '' }}</strong> ready to upload
+                        </v-alert>
+                        
+                        <div class="mt-2">
+                            <v-chip color="primary" variant="outlined" prepend-icon="mdi-image-multiple" class="cursor-pointer"
+                                @click="openFileDialog">
+                                Add More Images
+                            </v-chip>
+                        </div>
+                        
+                        <!-- Hidden file input for "Add More" functionality -->
+                        <input ref="fileInputRef" type="file" multiple accept="image/png, image/jpeg, image/jpg"
+                            @change="addMoreImages" style="display: none;">
 
                         <!-- New Images Preview -->
                         <div v-if="imagePreview.length > 0" class="mt-4">
@@ -98,6 +108,14 @@
                                 <div v-for="(preview, index) in imagePreview" :key="index"
                                     class="image-container position-relative">
                                     <v-img :src="preview" width="100" height="100" cover class="rounded"></v-img>
+                                    <div class="image-number-badge">{{ index + 1 }}</div>
+                                    <div class="new-image-actions">
+                                        <!-- Delete Button -->
+                                        <v-btn icon size="small" color="error" variant="text"
+                                            @click="removeNewImage(index)" title="Delete image">
+                                            <v-icon>mdi-delete</v-icon>
+                                        </v-btn>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -232,6 +250,7 @@
     });
 
     const imagePreview = ref([]);
+    const fileInputRef = ref(null);
 
     // Preview uploaded images
     const previewImages = (files) => {
@@ -245,6 +264,40 @@
             };
             reader.readAsDataURL(file);
         });
+    };
+
+    // Open file dialog for adding more images
+    const openFileDialog = () => {
+        fileInputRef.value?.click();
+    };
+
+    // Add more images to existing selection
+    const addMoreImages = (event) => {
+        const newFiles = Array.from(event.target.files);
+        if (newFiles.length === 0) return;
+
+        // Combine existing files with new files
+        const existingFiles = form.value.images || [];
+        form.value.images = [...existingFiles, ...newFiles];
+        
+        // Update preview
+        previewImages(form.value.images);
+        
+        // Emit changes
+        emitFormChanges();
+        
+        // Clear the hidden input
+        event.target.value = '';
+    };
+
+    // Remove a new image by index
+    const removeNewImage = (index) => {
+        // Remove from both arrays
+        form.value.images.splice(index, 1);
+        imagePreview.value.splice(index, 1);
+        
+        // Emit changes
+        emitFormChanges();
     };
 
     // Set initial form values on component mount
@@ -371,6 +424,22 @@
         left: 4px;
     }
 
+    .image-number-badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        background-color: #1976d2;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
     .image-actions {
         position: absolute;
         top: 4px;
@@ -386,7 +455,26 @@
         opacity: 1;
     }
 
+    .new-image-actions {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 4px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .image-container:hover .new-image-actions {
+        opacity: 1;
+    }
+
     .gap-3 {
         gap: 12px;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
     }
 </style>

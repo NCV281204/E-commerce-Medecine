@@ -29,7 +29,7 @@ class OrderSeeder extends Seeder
                     'status'            => fake()->randomElement(['pending', 'processing', 'completed', 'cancelled']),
                     'shipping_address'  => $user->address ?? fake()->address(),
                     'phone'             => $user->phone,
-                    'payment_method'    => fake()->randomElement(['cash', 'card', 'bank_transfer']),
+                    'payment_method'    => fake()->randomElement(['cash', 'bank_transfer']),
                     'payment_status'    => fake()->randomElement(['pending', 'paid', 'unpaid', 'failed']),
                 ]);
             }

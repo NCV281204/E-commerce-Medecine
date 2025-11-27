@@ -1,12 +1,24 @@
 <script setup>
 import { ref } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 
 const drawer = ref(false);
+const page = usePage();
+const user = page.props.auth.user;
 
 const logout = () => {
     router.post(route('logout'));
+};
+
+// Helper function to get user initials
+const getUserInitials = (name) => {
+    if (!name) return '';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
 };
 </script>
 
@@ -33,9 +45,18 @@ const logout = () => {
 
                 <v-menu>
                     <template v-slot:activator="{ props }">
-                        <v-btn v-bind="props" variant="text">
-                            {{ $page.props.auth.user.name }}
-                            <v-icon>mdi-chevron-down</v-icon>
+                        <v-btn v-bind="props" variant="text" class="d-flex align-center">
+                            <v-avatar size="28" color="primary" class="mr-2">
+                                <v-img 
+                                    v-if="user.avatar" 
+                                    :src="user.avatar" 
+                                    cover
+                                    alt="Profile"
+                                ></v-img>
+                                <span v-else class="text-white text-caption">{{ getUserInitials(user.name) }}</span>
+                            </v-avatar>
+                            {{ user.name }}
+                            <v-icon class="ml-1">mdi-chevron-down</v-icon>
                         </v-btn>
                     </template>
                     <v-list>
@@ -54,11 +75,22 @@ const logout = () => {
         <v-navigation-drawer v-model="drawer" temporary>
             <v-list>
                 <v-list-item>
+                    <template v-slot:prepend>
+                        <v-avatar size="40" color="primary" class="mr-3">
+                            <v-img 
+                                v-if="user.avatar" 
+                                :src="user.avatar" 
+                                cover
+                                alt="Profile"
+                            ></v-img>
+                            <span v-else class="text-white text-subtitle-2">{{ getUserInitials(user.name) }}</span>
+                        </v-avatar>
+                    </template>
                     <v-list-item-title class="text-body-2">
-                        {{ $page.props.auth.user.name }}
+                        {{ user.name }}
                     </v-list-item-title>
                     <v-list-item-subtitle>
-                        {{ $page.props.auth.user.email }}
+                        {{ user.email }}
                     </v-list-item-subtitle>
                 </v-list-item>
 

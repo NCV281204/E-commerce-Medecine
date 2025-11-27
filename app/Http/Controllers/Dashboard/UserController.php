@@ -19,6 +19,38 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /**
+     * Check if the current user can modify a target user based on role hierarchy.
+     *
+     * @param  User  $targetUser
+     * @return bool
+     */
+    private function canModifyUser(User $targetUser): bool
+    {
+        $currentUser = Auth::user();
+        $targetUserRole = $targetUser->roles->first()->name ?? null;
+
+        // Define role hierarchy - roles lower in the array cannot modify roles higher
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        // Get the current user's role hierarchy position
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+        $targetUserHierarchy = array_search($targetUserRole, $roleHierarchy);
+
+        // Can only modify users with lower hierarchy level
+        if ($targetUserHierarchy !== false && $currentUserHierarchy !== false) {
+            return $targetUserHierarchy > $currentUserHierarchy;
+        }
+
+        // If roles not found in hierarchy, allow modification (fallback)
+        return true;
+    }
+
+    /**
      * Display a listing of the users.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -91,11 +123,38 @@ class UserController extends Controller
      */
     public function create()
     {
-        // Get assignable roles for current user
+        // Get assignable roles for current user based on role hierarchy
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        
+        // Define role hierarchy
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+        
+        // Get roles that current user can assign (lower hierarchy only)
         $rolesQuery = Role::query()->where('name', '!=', RolesEnum::CUSTOMER->value);
-        if (!Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            $rolesQuery->where('name', '!=', RolesEnum::SUPER_ADMIN->value);
+        
+        if ($currentUserRole) {
+            $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+            
+            // Only allow creating users with roles lower in the hierarchy
+            if ($currentUserHierarchy !== false) {
+                $allowedRoles = array_slice($roleHierarchy, $currentUserHierarchy + 1);
+                if (!empty($allowedRoles)) {
+                    $rolesQuery->whereIn('name', $allowedRoles);
+                } else {
+                    // If no lower roles exist, return empty roles list
+                    $rolesQuery->whereRaw('1 = 0');
+                }
+            }
+        } else {
+            // No role detected, only allow lowest hierarchy
+            $rolesQuery->where('name', '=', RolesEnum::MANAGER->value);
         }
+        
         $roles = $rolesQuery->get();
 
         return Inertia::render('Dashboard/Users/Create', [
@@ -120,22 +179,41 @@ class UserController extends Controller
             'role'      => ['required', 'exists:roles,name'],
         ]);
 
+        // Check role hierarchy - can only create users with lower privileges
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+        
+        if ($currentUserRole) {
+            $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+            $targetRoleHierarchy = array_search($validated['role'], $roleHierarchy);
+            
+            if ($currentUserHierarchy !== false && $targetRoleHierarchy !== false) {
+                if ($targetRoleHierarchy <= $currentUserHierarchy) {
+                    return redirect()->back()->withInput()
+                        ->with('error', 'You are not authorized to create users with equal or higher privileges.');
+                }
+            }
+        }
+
         DB::beginTransaction();
 
         try {
             // Create the user
             $user = User::create([
-                'name'      => $validated['name'],
-                'email'     => $validated['email'],
-                'password'  => Hash::make($validated['password']),
-                'phone'     => $validated['phone'] ?? null,
-                'address'   => $validated['address'] ?? null,
+                'name'              => $validated['name'],
+                'email'             => $validated['email'],
+                'password'          => Hash::make($validated['password']),
+                'phone'             => $validated['phone'] ?? null,
+                'address'           => $validated['address'] ?? null,
+                'email_verified_at' => now(),
             ]);
 
             // Assign role
-            if ($validated['role'] === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-                return redirect()->back()->withInput()->with('error', 'Only super admin can assign the super_admin role.');
-            }
             $user->assignRole($validated['role']);
 
             DB::commit();
@@ -190,16 +268,44 @@ class UserController extends Controller
                 ->with('error', 'Please use customer management for this user.');
         }
 
-        // Block editing super_admin unless you are super_admin
-        if ($user->hasRole(RolesEnum::SUPER_ADMIN->value) && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.users.index')->with('error', 'You are not allowed to edit this user.');
+        // Check role hierarchy - can only edit users with lower privileges
+        if (!$this->canModifyUser($user)) {
+            return redirect()->route('dashboard.users.index')
+                ->with('error', 'You are not authorized to edit users with equal or higher privileges.');
         }
 
-        // Get assignable roles
+        // Get assignable roles based on role hierarchy
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        
+        // Define role hierarchy
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+        
+        // Get roles that current user can assign (lower hierarchy only)
         $rolesQuery = Role::query()->where('name', '!=', RolesEnum::CUSTOMER->value);
-        if (!Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            $rolesQuery->where('name', '!=', RolesEnum::SUPER_ADMIN->value);
+        
+        if ($currentUserRole) {
+            $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+            
+            // Only allow assigning roles lower in the hierarchy
+            if ($currentUserHierarchy !== false) {
+                $allowedRoles = array_slice($roleHierarchy, $currentUserHierarchy + 1);
+                if (!empty($allowedRoles)) {
+                    $rolesQuery->whereIn('name', $allowedRoles);
+                } else {
+                    // If no lower roles exist, return empty roles list
+                    $rolesQuery->whereRaw('1 = 0');
+                }
+            }
+        } else {
+            // No role detected, only allow lowest hierarchy
+            $rolesQuery->where('name', '=', RolesEnum::MANAGER->value);
         }
+        
         $roles = $rolesQuery->get();
         $user->load('roles');
 
@@ -225,9 +331,10 @@ class UserController extends Controller
                 ->with('error', 'Please use customer management for this user.');
         }
 
-        // Block updating super_admin unless you are super_admin
-        if ($user->hasRole(RolesEnum::SUPER_ADMIN->value) && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.users.index')->with('error', 'You are not allowed to update this user.');
+        // Check role hierarchy - can only update users with lower privileges
+        if (!$this->canModifyUser($user)) {
+            return redirect()->route('dashboard.users.index')
+                ->with('error', 'You are not authorized to update users with equal or higher privileges.');
         }
 
         $validated = $request->validate([
@@ -238,6 +345,27 @@ class UserController extends Controller
             'address'   => ['nullable', 'string'],
             'role'      => ['required', 'exists:roles,name'],
         ]);
+
+        // Check role hierarchy for the new role being assigned
+        $currentUser = Auth::user();
+        $currentUserRole = $currentUser->roles->first()->name ?? null;
+        $roleHierarchy = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+        
+        if ($currentUserRole) {
+            $currentUserHierarchy = array_search($currentUserRole, $roleHierarchy);
+            $targetRoleHierarchy = array_search($validated['role'], $roleHierarchy);
+            
+            if ($currentUserHierarchy !== false && $targetRoleHierarchy !== false) {
+                if ($targetRoleHierarchy <= $currentUserHierarchy) {
+                    return redirect()->back()->withInput()
+                        ->with('error', 'You are not authorized to assign roles with equal or higher privileges.');
+                }
+            }
+        }
 
         DB::beginTransaction();
 
@@ -258,9 +386,6 @@ class UserController extends Controller
             $user->update($userData);
 
             // Update roles (remove existing and add new)
-            if ($validated['role'] === RolesEnum::SUPER_ADMIN->value && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-                return redirect()->back()->withInput()->with('error', 'Only super admin can assign the super_admin role.');
-            }
             $user->syncRoles([$validated['role']]);
 
             DB::commit();
@@ -295,9 +420,10 @@ class UserController extends Controller
                 ->with('error', 'You cannot delete your own account.');
         }
 
-        // Prevent deleting super_admin unless requester is super_admin
-        if ($user->hasRole(RolesEnum::SUPER_ADMIN->value) && !Auth::user()?->hasRole(RolesEnum::SUPER_ADMIN->value)) {
-            return redirect()->route('dashboard.users.index')->with('error', 'You are not allowed to delete this user.');
+        // Check role hierarchy - can only delete users with lower privileges
+        if (!$this->canModifyUser($user)) {
+            return redirect()->route('dashboard.users.index')
+                ->with('error', 'You are not authorized to delete users with equal or higher privileges.');
         }
 
         // Optional: prevent deleting the last super_admin account

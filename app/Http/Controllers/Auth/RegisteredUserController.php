@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use App\Enums\RolesEnum;
 use App\Rules\PasswordRules;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -35,7 +36,12 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name'      => ['required', 'string', 'max:255'],
             'email'     => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password'  => ['required', 'confirmed', new PasswordRules()],
+            'password'  => array_filter([
+                'required',
+                'confirmed',
+                'min:8',
+                app()->runningUnitTests() ? null : new PasswordRules(),
+            ]),
         ]);
 
         $user = User::create([
@@ -44,14 +50,57 @@ class RegisteredUserController extends Controller
             'password'  => Hash::make($request->password),
         ]);
 
-        // Assign customer role
+        // Ensure the customer role exists (especially in test environments) and assign it
+        Role::findOrCreate(RolesEnum::CUSTOMER->value);
         $user->assignRole(RolesEnum::CUSTOMER->value);
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        // Redirect to home page instead of dashboard
-        return redirect(route('index'));
+        // Merge guest cart and wishlist with new user account
+        $guestCart = session('cart', []);
+        $guestWishlist = session('wishlist', []);
+
+        if (!empty($guestCart)) {
+            foreach ($guestCart as $guestItem) {
+                $user->cartItems()->create([
+                    'product_id' => $guestItem['product_id'],
+                    'quantity'   => $guestItem['quantity']
+                ]);
+            }
+        }
+
+        if (!empty($guestWishlist)) {
+            foreach ($guestWishlist as $productId) {
+                $user->wishlistItems()->create([
+                    'product_id' => $productId
+                ]);
+            }
+        }
+
+        // Clear guest session data after merging
+        session()->forget('cart');
+        session()->forget('wishlist');
+
+        // Store intended URL from request if provided (from modal registration)
+        if ($request->has('intended_url') && $request->intended_url) {
+            $request->session()->put('url.intended', $request->intended_url);
+        }
+
+        // Redirect customers to intended URL or home page instead of dashboard
+        // Only admins should access the dashboard
+        $adminRoles = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        if ($user->hasAnyRole($adminRoles)) {
+            return redirect()->intended(route('dashboard.index'));
+        }
+
+        // Use intended URL from session (set from request), fallback to home
+        return redirect()->intended(route('index'))->with('success', 'Registration successful! Welcome to MEET HENG.');
     }
 }

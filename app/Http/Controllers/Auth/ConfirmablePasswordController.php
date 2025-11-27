@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Enums\RolesEnum;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +37,20 @@ class ConfirmablePasswordController extends Controller
 
         $request->session()->put('auth.password_confirmed_at', time());
 
-        return redirect()->intended(route('dashboard.index', absolute: false));
+        return redirect()->intended($this->dashboardRoute($request->user()));
+    }
+
+    private function dashboardRoute($user): string
+    {
+        $adminRoles = [
+            RolesEnum::SUPER_ADMIN->value,
+            RolesEnum::ADMIN->value,
+            RolesEnum::MANAGER->value,
+        ];
+
+        // Redirect customers to home page, not dashboard
+        return $user->hasAnyRole($adminRoles)
+            ? route('dashboard.index')
+            : route('index');
     }
 }

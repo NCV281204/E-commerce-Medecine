@@ -8,11 +8,13 @@
     "require": {
         "php": "^8.2",
         "dyrynda/laravel-model-uuid": "^8.1",
+        "fidele007/bakong-khqr-php": "^1.2",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^11.31",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.9",
         "maatwebsite/excel": "^3.1",
+        "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/laravel-permission": "^6.12",
         "tightenco/ziggy": "^2.0"
     },
@@ -41,6 +43,7 @@
     },
     "scripts": {
         "post-autoload-dump": [
+            "Composer\\Config::disableProcessTimeout",
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
@@ -69,6 +72,7 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "process-timeout": 0,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true

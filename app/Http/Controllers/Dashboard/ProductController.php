@@ -126,7 +126,7 @@ class ProductController extends Controller
             'status'        => 'required|boolean',
             'featured'      => 'required|boolean',
             'images'        => 'sometimes|array',
-            'images.*'      => 'image|mimes:jpeg,png,jpg|max:2048',
+            'images.*'      => 'image|mimes:jpeg,png,jpg|max:10240',
         ]);
 
         // Generate slug
@@ -258,7 +258,7 @@ class ProductController extends Controller
             'status'            => 'required|boolean',
             'featured'          => 'required|boolean',
             'images'            => 'sometimes|array',
-            'images.*'          => 'image|mimes:jpeg,png,jpg|max:2048',
+            'images.*'          => 'image|mimes:jpeg,png,jpg|max:10240',
             'remove_images'     => 'sometimes|array',
             'remove_images.*'   => 'exists:product_images,id',
             'primary_image'     => 'sometimes|nullable|exists:product_images,id',

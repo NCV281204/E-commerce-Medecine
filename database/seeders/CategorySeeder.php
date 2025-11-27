@@ -9,91 +9,90 @@ class CategorySeeder extends Seeder
 {
     public function run(): void
     {
+        // Define the new category slugs
+        $newCategorySlugs = [
+            'maternity-team',
+            'gyneoco-team',
+            'general-medicine-team',
+            'specialty-medicine-team',
+            'pediatric-team'
+        ];
+
+        // Deactivate old categories that are not in the new list
+        $oldCategories = Category::whereNull('parent_id')
+            ->whereNotIn('slug', $newCategorySlugs)
+            ->get();
+        
+        foreach ($oldCategories as $oldCategory) {
+            // Deactivate the category so it doesn't show in navigation
+            $oldCategory->update(['status' => false]);
+            
+            // Also deactivate children
+            $oldCategory->children()->update(['status' => false]);
+            
+            // Only delete if no products are associated (safe cleanup)
+            if ($oldCategory->products()->count() === 0) {
+                // Delete children first
+                $oldCategory->children()->delete();
+                // Then delete the parent
+                $oldCategory->delete();
+            }
+        }
+
         $categories = [
             [
-                'name' => 'Prescription Medicines',
-                'slug' => 'prescription-medicines',
-                'image' => 'categories/prescription-medicines.jpg',
+                'name' => 'Maternity Team',
+                'slug' => 'maternity-team',
+                'image' => 'categories/maternity-team.jpg',
                 'status' => true,
-                'children' => [
-                    ['name' => 'Antibiotics', 'slug' => 'antibiotics'],
-                    ['name' => 'Pain Relief', 'slug' => 'pain-relief'],
-                    ['name' => 'Cardiovascular', 'slug' => 'cardiovascular'],
-                    ['name' => 'Diabetes', 'slug' => 'diabetes'],
-                ]
+                'children' => []
             ],
             [
-                'name' => 'Over-the-Counter',
-                'slug' => 'over-the-counter',
-                'image' => 'categories/over-the-counter.jpg',
+                'name' => 'Gyneoco Team',
+                'slug' => 'gyneoco-team',
+                'image' => 'categories/gyneoco-team.jpg',
                 'status' => true,
-                'children' => [
-                    ['name' => 'Pain & Fever', 'slug' => 'pain-fever'],
-                    ['name' => 'Cough & Cold', 'slug' => 'cough-cold'],
-                    ['name' => 'Digestive Health', 'slug' => 'digestive-health'],
-                    ['name' => 'Allergy Relief', 'slug' => 'allergy-relief'],
-                ]
+                'children' => []
             ],
             [
-                'name' => 'Health Supplements',
-                'slug' => 'health-supplements',
-                'image' => 'categories/health-supplements.jpg',
+                'name' => 'General Medicine Team',
+                'slug' => 'general-medicine-team',
+                'image' => 'categories/general-medicine-team.jpg',
                 'status' => true,
-                'children' => [
-                    ['name' => 'Vitamins', 'slug' => 'vitamins'],
-                    ['name' => 'Minerals', 'slug' => 'minerals'],
-                    ['name' => 'Herbal Supplements', 'slug' => 'herbal-supplements'],
-                    ['name' => 'Protein Supplements', 'slug' => 'protein-supplements'],
-                ]
+                'children' => []
             ],
             [
-                'name' => 'Personal Care',
-                'slug' => 'personal-care',
-                'image' => 'categories/personal-care.jpg',
+                'name' => 'Specialty Medicine Team',
+                'slug' => 'specialty-medicine-team',
+                'image' => 'categories/specialty-medicine-team.jpg',
                 'status' => true,
-                'children' => [
-                    ['name' => 'Skincare', 'slug' => 'skincare'],
-                    ['name' => 'Hair Care', 'slug' => 'hair-care'],
-                    ['name' => 'Oral Care', 'slug' => 'oral-care'],
-                    ['name' => 'Baby Care', 'slug' => 'baby-care'],
-                ]
+                'children' => []
             ],
             [
-                'name' => 'Medical Devices',
-                'slug' => 'medical-devices',
-                'image' => 'categories/medical-devices.jpg',
+                'name' => 'Pediatric Team',
+                'slug' => 'pediatric-team',
+                'image' => 'categories/pediatric-team.jpg',
                 'status' => true,
-                'children' => [
-                    ['name' => 'Blood Pressure Monitors', 'slug' => 'blood-pressure-monitors'],
-                    ['name' => 'Thermometers', 'slug' => 'thermometers'],
-                    ['name' => 'First Aid Kits', 'slug' => 'first-aid-kits'],
-                    ['name' => 'Mobility Aids', 'slug' => 'mobility-aids'],
-                ]
-            ],
-            [
-                'name' => 'Traditional Medicine',
-                'slug' => 'traditional-medicine',
-                'image' => 'categories/traditional-medicine.jpg',
-                'status' => true,
-                'children' => [
-                    ['name' => 'Herbal Remedies', 'slug' => 'herbal-remedies'],
-                    ['name' => 'Ayurvedic', 'slug' => 'ayurvedic'],
-                    ['name' => 'Traditional Chinese', 'slug' => 'traditional-chinese'],
-                    ['name' => 'Natural Extracts', 'slug' => 'natural-extracts'],
-                ]
+                'children' => []
             ]
         ];
 
         foreach ($categories as $category) {
             $children = $category['children'] ?? [];
             unset($category['children']);
-            $parent = Category::create($category);
+            $parent = Category::updateOrCreate(
+                ['slug' => $category['slug']],
+                $category
+            );
 
             foreach ($children as $child) {
                 $child['image']         = 'categories/' . $child['slug'] . '.jpg';
                 $child['status']        = true;
                 $child['parent_id']     = $parent->id;
-                Category::create($child);
+                Category::updateOrCreate(
+                    ['slug' => $child['slug'], 'parent_id' => $parent->id],
+                    $child
+                );
             }
         }
     }

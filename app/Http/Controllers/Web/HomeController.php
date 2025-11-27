@@ -52,19 +52,13 @@ class HomeController extends Controller
             ->orderBy('position')
             ->get();
 
-        $promoBanners = Banner::active()
-            ->position(Banner::POSITION_PROMO)
-            ->orderBy('position')
-            ->get();
-
         return Inertia::render('Web/Home', [
             'featuredProducts'      => $featuredProducts,
             'featuredCategories'    => $featuredCategories,
             'newArrivals'           => $newArrivals,
             'bestSellers'           => $bestSellers,
             'sliderImages'          => $sliderImages,
-            'sideBanners'           => $sideBanners,
-            'promoBanners'          => $promoBanners
+            'sideBanners'           => $sideBanners
         ]);
     }
 }

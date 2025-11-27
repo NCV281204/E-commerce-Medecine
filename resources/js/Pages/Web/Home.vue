@@ -44,32 +44,6 @@
             <!-- Information Section -->
             <InformationSection />
 
-            <!-- Categories Section -->
-            <section class="py-12 bg-grey-lighten-4">
-                <v-container>
-                    <h2 class="text-h5 mb-6">Shop By Category</h2>
-                    <v-row>
-                        <v-col v-for="category in featuredCategories" :key="category.id" cols="6" sm="4" md="2">
-                            <v-hover v-slot="{ isHovering, props }">
-                                <Link :href="route('categories.show', category.slug)">
-                                <v-card v-bind="props" :elevation="isHovering ? 4 : 1">
-                                    <v-img :src="category.image_url" height="150" cover>
-                                        <div class="category-overlay">
-                                            <span class="text-subtitle-1 font-weight-bold">{{ category.name }}</span>
-                                            <small class="d-block mt-1">{{ category.products_count }} Products</small>
-                                        </div>
-                                    </v-img>
-                                </v-card>
-                                </Link>
-                            </v-hover>
-                        </v-col>
-                    </v-row>
-                </v-container>
-            </section>
-
-            <!-- Promo Banners -->
-            <BannerSection :banners="promoBanners" />
-
             <!-- Featured Products -->
             <ProductList title="Featured Products" :products="featuredProducts"
                 :view-all-link="{ name: 'categories.index', params: { featured: true } }" />
@@ -89,7 +63,6 @@
 
 <script setup>
     import WebLayout from '@/Layouts/WebLayout.vue'
-    import BannerSection from '@/Components/BannerSection.vue'
     import ProductList from '@/Components/ProductList.vue'
     import InformationSection from '@/Components/InformationSection.vue'
     import { defineProps } from 'vue'
@@ -100,8 +73,7 @@
         featuredProducts: Array,
         featuredCategories: Array,
         newArrivals: Array,
-        bestSellers: Array,
-        promoBanners: Array
+        bestSellers: Array
     })
 
 </script>
@@ -119,14 +91,4 @@
         color: white;
     }
 
-    .category-overlay {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        padding: 1rem;
-        background: rgba(0, 0, 0, 0.6);
-        color: white;
-        text-align: center;
-    }
 </style>

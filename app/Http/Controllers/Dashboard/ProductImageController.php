@@ -25,7 +25,7 @@ class ProductImageController extends Controller
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
-            'image' => 'required|image|max:2048',
+            'image' => 'required|image|max:10240',
             'is_primary' => 'sometimes|boolean',
         ]);
 
@@ -59,7 +59,7 @@ class ProductImageController extends Controller
 
         $request->validate([
             'product_id' => 'sometimes|exists:products,id',
-            'image' => 'sometimes|image|max:2048',
+            'image' => 'sometimes|image|max:10240',
             'is_primary' => 'sometimes|boolean',
         ]);
 
